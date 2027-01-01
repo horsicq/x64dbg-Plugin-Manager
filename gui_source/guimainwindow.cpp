@@ -394,6 +394,40 @@ void GuiMainWindow::infoPlugin(Utils::MDATA *pMData)
     }
 }
 
+QString GuiMainWindow::getProjectLink(Utils::MDATA *pMData)
+{
+    QString sResult;
+
+    if (pMData) {
+        QString sLink;
+
+        if (pMData->sGithub != "") {
+            sLink = pMData->sGithub;
+        } else if (pMData->sBugreport != "") {
+            sLink = pMData->sBugreport;
+        }
+
+        if (sLink != "") {
+            QUrl url(sLink);
+
+            if (url.isValid() && ((url.scheme() == "http") || (url.scheme() == "https"))) {
+                sResult = sLink;
+            }
+        }
+    }
+
+    return sResult;
+}
+
+void GuiMainWindow::openProjectLink(Utils::MDATA *pMData)
+{
+    QString sLink = getProjectLink(pMData);
+
+    if (sLink != "") {
+        QDesktopServices::openUrl(QUrl(sLink));
+    }
+}
+
 void GuiMainWindow::dragEnterEvent(QDragEnterEvent *pEvent)
 {
     const QMimeData *mimeData = pEvent->mimeData();
@@ -438,10 +472,16 @@ void GuiMainWindow::dropEvent(QDropEvent *pEvent)
 void GuiMainWindow::on_tableWidgetServerList_customContextMenuRequested(const QPoint &pos)
 {
     if (ui->tableWidgetServerList->selectedItems().count()) {
+        QString sName = ui->tableWidgetServerList->selectedItems().at(0)->data(Qt::UserRole).toString();
+        Utils::MDATA mdata = Utils::getMDataByName(&(modulesData.listServerList), sName);
+
         QMenu contextMenu(this);
 
         QAction actionInfo(tr("Info"), this);
         connect(&actionInfo, SIGNAL(triggered()), this, SLOT(_infoPluginServerList()));
+
+        QAction actionOpenProjectLink(tr("Open project link"), this);
+        connect(&actionOpenProjectLink, SIGNAL(triggered()), this, SLOT(_openProjectLinkServerList()));
 
         QAction actionInstall(tr("Install"), this);
         connect(&actionInstall, SIGNAL(triggered()), this, SLOT(_installPluginServerList()));
@@ -453,9 +493,12 @@ void GuiMainWindow::on_tableWidgetServerList_customContextMenuRequested(const QP
         connect(&actionRemove, SIGNAL(triggered()), this, SLOT(_removePluginServerList()));
 
         contextMenu.addAction(&actionInfo);
-        contextMenu.addSeparator();
 
-        QString sName = ui->tableWidgetServerList->selectedItems().at(0)->data(Qt::UserRole).toString();
+        if (getProjectLink(&mdata) != "") {
+            contextMenu.addAction(&actionOpenProjectLink);
+        }
+
+        contextMenu.addSeparator();
 
         Utils::STATUS status = modulesData.mapStatus.value(sName);
 
@@ -478,10 +521,22 @@ void GuiMainWindow::on_tableWidgetServerList_customContextMenuRequested(const QP
 void GuiMainWindow::on_tableWidgetInstalled_customContextMenuRequested(const QPoint &pos)
 {
     if (ui->tableWidgetInstalled->selectedItems().count()) {
+        QString sName = ui->tableWidgetInstalled->selectedItems().at(0)->data(Qt::UserRole).toString();
+        Utils::MDATA mdata = Utils::getMDataByName(&(modulesData.listInstalled), sName);
+        QString sProjectLink = getProjectLink(&mdata);
+
+        if (sProjectLink == "") {
+            Utils::MDATA mdataServer = Utils::getMDataByName(&(modulesData.listServerList), sName);
+            sProjectLink = getProjectLink(&mdataServer);
+        }
+
         QMenu contextMenu(this);
 
         QAction actionInfo(tr("Info"), this);
         connect(&actionInfo, SIGNAL(triggered()), this, SLOT(_infoPluginInstalled()));
+
+        QAction actionOpenProjectLink(tr("Open project link"), this);
+        connect(&actionOpenProjectLink, SIGNAL(triggered()), this, SLOT(_openProjectLinkInstalled()));
 
         QAction actionInstall(tr("Install"), this);
         connect(&actionInstall, SIGNAL(triggered()), this, SLOT(_installPluginInstalled()));
@@ -493,9 +548,12 @@ void GuiMainWindow::on_tableWidgetInstalled_customContextMenuRequested(const QPo
         connect(&actionRemove, SIGNAL(triggered()), this, SLOT(_removePluginInstalled()));
 
         contextMenu.addAction(&actionInfo);
-        contextMenu.addSeparator();
 
-        QString sName = ui->tableWidgetInstalled->selectedItems().at(0)->data(Qt::UserRole).toString();
+        if (sProjectLink != "") {
+            contextMenu.addAction(&actionOpenProjectLink);
+        }
+
+        contextMenu.addSeparator();
 
         Utils::STATUS status = modulesData.mapStatus.value(sName);
 
@@ -526,6 +584,17 @@ void GuiMainWindow::_infoPluginServerList()
     }
 }
 
+void GuiMainWindow::_openProjectLinkServerList()
+{
+    if (ui->tableWidgetServerList->selectedItems().count()) {
+        QString sName = ui->tableWidgetServerList->selectedItems().at(0)->data(Qt::UserRole).toString();
+
+        Utils::MDATA mdata = Utils::getMDataByName(&(modulesData.listServerList), sName);
+
+        openProjectLink(&mdata);
+    }
+}
+
 void GuiMainWindow::_installPluginServerList()
 {
     if (ui->tableWidgetServerList->selectedItems().count()) {
@@ -552,6 +621,21 @@ void GuiMainWindow::_infoPluginInstalled()
         Utils::MDATA mdata = Utils::getMDataByName(&(modulesData.listInstalled), sName);
 
         infoPlugin(&mdata);
+    }
+}
+
+void GuiMainWindow::_openProjectLinkInstalled()
+{
+    if (ui->tableWidgetInstalled->selectedItems().count()) {
+        QString sName = ui->tableWidgetInstalled->selectedItems().at(0)->data(Qt::UserRole).toString();
+
+        Utils::MDATA mdata = Utils::getMDataByName(&(modulesData.listInstalled), sName);
+
+        if (getProjectLink(&mdata) == "") {
+            mdata = Utils::getMDataByName(&(modulesData.listServerList), sName);
+        }
+
+        openProjectLink(&mdata);
     }
 }
 
