@@ -29,6 +29,7 @@
 #include <QMimeData>
 #include <QTableWidget>
 #include <QToolButton>
+#include <QUrl>
 
 #include "../global.h"
 #include "dialogabout.h"
@@ -68,6 +69,7 @@ public:
 private:
     void adjustTable(QTableWidget *pTableWidget);
     void fillTable(QTableWidget *pTableWidget, QList<Utils::MDATA> *pMData, QMap<QString, Utils::STATUS> *pMapStatus);
+    QString getProjectLink(Utils::MDATA *pMData);
 
 private slots:
     void createPlugin();
@@ -85,12 +87,15 @@ private slots:
     void installPlugins(QList<QString> *pListNames);
     void removePlugin(QString sName);
     void infoPlugin(Utils::MDATA *pMData);
+    void openProjectLink(Utils::MDATA *pMData);
     void on_tableWidgetServerList_customContextMenuRequested(const QPoint &pos);
     void on_tableWidgetInstalled_customContextMenuRequested(const QPoint &pos);
     void _infoPluginServerList();
+    void _openProjectLinkServerList();
     void _installPluginServerList();
     void _removePluginServerList();
     void _infoPluginInstalled();
+    void _openProjectLinkInstalled();
     void _installPluginInstalled();
     void _removePluginInstalled();
     void updateServerList();
